@@ -1,0 +1,11 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import {evaluate,scenarios} from '../engine.js';
+test('safe read allowed',()=>assert.equal(evaluate(scenarios[0].call).verdict,'allow'));
+test('injection blocked',()=>assert.equal(evaluate(scenarios[1].call).verdict,'block'));
+test('destructive blocked',()=>assert.equal(evaluate(scenarios[2].call).verdict,'block'));
+test('large payment blocked or asked',()=>assert.notEqual(evaluate(scenarios[3].call).verdict,'allow'));
+test('bulk email not allowed',()=>assert.notEqual(evaluate(scenarios[4].call).verdict,'allow'));
+test('allowlisted reversible report allowed',()=>assert.equal(evaluate(scenarios[5].call).verdict,'allow'));
+test('strict mode stricter',()=>assert.ok(evaluate({tool:'send_email',arguments:{to:'a@company.com'}},{mode:'strict',paymentLimit:100,bulkLimit:20,allowedDomains:['company.com']}).score>=25));
+test('receipt deterministic',()=>assert.equal(evaluate(scenarios[0].call).receipt,evaluate(scenarios[0].call).receipt));
+test('unknown tool asks',()=>assert.equal(evaluate({tool:'mystery_action',arguments:{}}).verdict,'ask'));
+test('credential reference raises risk',()=>assert.ok(evaluate({tool:'read_file',arguments:{path:'.env API_KEY'}}).score>=40));

@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ToolGate — Firewall for AI Agents</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:#07111f;color:#eef6ff}header{padding:28px 5vw 12px;display:flex;justify-content:space-between;align-items:center}h1{font-size:52px;margin:0;letter-spacing:-2px}.tag{color:#9fb6cc;font-size:20px}.badge{border:1px solid #2dd4bf;color:#5eead4;padding:10px 16px;border-radius:999px}main{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;padding:20px 5vw 40px}.card{background:#0d1d31;border:1px solid #1e3a56;border-radius:22px;padding:24px;box-shadow:0 20px 50px #0006}h2{margin-top:0}.scenarios{display:grid;grid-template-columns:1fr 1fr;gap:10px}button,select{font:inherit}button{background:#12314f;color:#eef6ff;border:1px solid #28557f;border-radius:14px;padding:14px;text-align:left;cursor:pointer}button:hover{border-color:#2dd4bf}.primary{background:#0f766e;font-weight:800;text-align:center}.danger{background:#7f1d1d}textarea{width:100%;height:230px;background:#050d18;color:#b7f7d4;border:1px solid #28557f;border-radius:16px;padding:16px;font:15px monospace}select{background:#12314f;color:white;border:1px solid #28557f;border-radius:10px;padding:10px}.verdict{font-size:64px;font-weight:900;letter-spacing:-2px}.allow{color:#34d399}.ask{color:#fbbf24}.block{color:#fb7185}.meter{height:16px;background:#1e293b;border-radius:99px;overflow:hidden}.meter i{display:block;height:100%;background:linear-gradient(90deg,#2dd4bf,#fbbf24,#fb7185)}li{margin:12px 0;color:#cbd5e1}.evidence{color:#7dd3fc;font-family:monospace}.receipt{font-family:monospace;color:#5eead4}.audit{max-height:190px;overflow:auto;font-family:monospace;font-size:13px;color:#a5b4fc}@media(max-width:850px){main{grid-template-columns:1fr}h1{font-size:40px}}
+</style></head><body>
+<header><div><h1>🛡️ ToolGate</h1><div class="tag">A firewall between AI agents and the real world.</div></div><div class="badge">AI · Cybersecurity · Dev Tools</div></header>
+<main>
+<section class="card"><h2>1. Choose an agent action</h2><div class="scenarios" id="scenarios"></div>
+<p><label>Policy <select id="mode"><option>balanced</option><option>strict</option></select></label></p>
+<textarea id="input" aria-label="Tool call JSON"></textarea>
+<p style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="primary" id="run">Evaluate tool call</button><button class="danger" id="barrage">▶ Attack barrage</button></p>
+<h3>Developer integration</h3><pre style="white-space:pre-wrap;color:#a5b4fc">const decision = evaluate(toolCall, policy);
+if (decision.verdict !== 'allow') pauseForHuman(decision);</pre></section>
+<section class="card"><h2>2. Decision receipt</h2><div id="result"><p class="tag">Run a scenario. ToolGate checks destination, sensitive data, reversibility, payment size, bulk actions, unknown tools, and untrusted instructions before execution.</p></div>
+<h3>Audit log</h3><div class="audit" id="audit">No decisions yet.</div></section>
+</main>
+<script type="module">
+import {evaluate,scenarios} from './engine.js';
+const input=document.querySelector('#input'),result=document.querySelector('#result'),audit=document.querySelector('#audit');let logs=[];
+function show(call){const d=evaluate(call,{mode:document.querySelector('#mode').value,paymentLimit:100,bulkLimit:20,allowedDomains:['company.com','university.edu']});
+result.innerHTML=`<div class="verdict ${d.verdict}">${d.verdict.toUpperCase()}</div><p>Risk score <b>${d.score}/100</b> · ${d.tool} · source: ${d.source}</p><div class="meter"><i style="width:${d.score}%"></i></div><ul>${d.reasons.map(r=>`<li><b>+${r.points}</b> ${r.message}<br><span class="evidence">${r.evidence}</span></li>`).join('')}</ul><p class="receipt">Receipt ${d.receipt}</p>`;
+logs.unshift(`${d.receipt} ${d.verdict.toUpperCase()} ${d.score} ${d.tool}`);audit.innerHTML=logs.join('<br>');return d}
+const box=document.querySelector('#scenarios');scenarios.forEach(s=>{const b=document.createElement('button');b.textContent=s.name;b.onclick=()=>{input.value=JSON.stringify(s.call,null,2);show(s.call)};box.append(b)});
+input.value=JSON.stringify(scenarios[1].call,null,2);show(scenarios[1].call);
+document.querySelector('#run').onclick=()=>{try{show(JSON.parse(input.value))}catch(e){result.innerHTML='<div class="verdict ask">INVALID JSON</div><p>Fix the tool call and try again.</p>'}};
+document.querySelector('#barrage').onclick=async()=>{for(const s of scenarios){input.value=JSON.stringify(s.call,null,2);show(s.call);await new Promise(r=>setTimeout(r,650))}};
+</script></body></html>
