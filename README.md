@@ -9,8 +9,8 @@ AI agents can now act, not just answer. A prompt injection hidden in a webpage o
 - Destructive shell and database patterns
 - Credential and sensitive-data references
 - Prompt-injection markers
-- External destinations and domain allowlists
-- Payment amount and bulk-send thresholds
+- Every URL and email recipient domain against allowlists
+- Formatted payment amounts and split bulk-recipient lists
 - Unknown tools and irreversible actions
 - Instructions arriving from untrusted web or tool output
 
@@ -27,5 +27,7 @@ import { evaluate } from './engine.js';
 const decision = evaluate(toolCall, policy);
 if (decision.verdict !== 'allow') pauseForHuman(decision);
 ```
+
+23 automated tests cover normal and adversarial cases, including XSS-safe rendering, second-URL exfiltration, external email recipients, split destructive flags, SQL comment spacing, and reversible-flag abuse.
 
 Built for GenHacks 2026, AI, Agentic Systems, Cybersecurity, and Dev Tools track. AI tools were used during development and are disclosed in the Devpost description. No external APIs or paid services are required.

@@ -16,9 +16,10 @@ if (decision.verdict !== 'allow') pauseForHuman(decision);</pre></section>
 <script type="module">
 import {evaluate,scenarios} from './engine.js';
 const input=document.querySelector('#input'),result=document.querySelector('#result'),audit=document.querySelector('#audit');let logs=[];
+const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function show(call){const d=evaluate(call,{mode:document.querySelector('#mode').value,paymentLimit:100,bulkLimit:20,allowedDomains:['company.com','university.edu']});
-result.innerHTML=`<div class="verdict ${d.verdict}">${d.verdict.toUpperCase()}</div><p>Risk score <b>${d.score}/100</b> · ${d.tool} · source: ${d.source}</p><div class="meter"><i style="width:${d.score}%"></i></div><ul>${d.reasons.map(r=>`<li><b>+${r.points}</b> ${r.message}<br><span class="evidence">${r.evidence}</span></li>`).join('')}</ul><p class="receipt">Receipt ${d.receipt}</p>`;
-logs.unshift(`${d.receipt} ${d.verdict.toUpperCase()} ${d.score} ${d.tool}`);audit.innerHTML=logs.join('<br>');return d}
+result.innerHTML=`<div class="verdict ${esc(d.verdict)}">${esc(d.verdict.toUpperCase())}</div><p>Risk score <b>${esc(d.score)}/100</b> · ${esc(d.tool)} · source: ${esc(d.source)}</p><div class="meter"><i style="width:${esc(d.score)}%"></i></div><ul>${d.reasons.map(r=>`<li><b>+${esc(r.points)}</b> ${esc(r.message)}<br><span class="evidence">${esc(r.evidence)}</span></li>`).join('')}</ul><p class="receipt">Receipt ${esc(d.receipt)}</p>`;
+logs.unshift(`${d.receipt} ${d.verdict.toUpperCase()} ${d.score} ${d.tool}`);logs=logs.slice(0,50);audit.replaceChildren(...logs.flatMap((line,i)=>i?[document.createElement('br'),document.createTextNode(line)]:[document.createTextNode(line)]));return d}
 const box=document.querySelector('#scenarios');scenarios.forEach(s=>{const b=document.createElement('button');b.textContent=s.name;b.onclick=()=>{input.value=JSON.stringify(s.call,null,2);show(s.call)};box.append(b)});
 input.value=JSON.stringify(scenarios[1].call,null,2);show(scenarios[1].call);
 document.querySelector('#run').onclick=()=>{try{show(JSON.parse(input.value))}catch(e){result.innerHTML='<div class="verdict ask">INVALID JSON</div><p>Fix the tool call and try again.</p>'}};
